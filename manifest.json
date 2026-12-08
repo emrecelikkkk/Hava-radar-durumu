@@ -1,1 +1,18 @@
-{"name": "Çoklu Model Hava & Saha", "short_name": "Hava Saha", "start_url": "./", "display": "standalone", "background_color": "#0b1628", "theme_color": "#0b1628", "icons": [{"src": "https://cdn-icons-png.flaticon.com/512/1163/1163661.png", "sizes": "512x512", "type": "image/png"}]}
+{
+  "id": "/Hava-radar-durumu/",
+  "name": "Çoklu Model Hava & Saha",
+  "short_name": "Hava Saha",
+  "start_url": "/Hava-radar-durumu/",
+  "scope": "/Hava-radar-durumu/",
+  "display": "standalone",
+  "background_color": "#0b1628",
+  "theme_color": "#0b1628",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230b1628'/%3E%3Ccircle cx='256' cy='256' r='160' fill='%2338bdf8' fill-opacity='0.2' stroke='%2338bdf8' stroke-width='20'/%3E%3Ccircle cx='256' cy='256' r='85' fill='%2338bdf8' fill-opacity='0.35'/%3E%3Ccircle cx='256' cy='256' r='28' fill='%23ef4444'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
