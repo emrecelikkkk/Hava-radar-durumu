@@ -506,7 +506,6 @@
         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
           <div class="advice-kicker">GÜNLÜK HAVA ÖZETİ &amp; YAKIN TAKİP</div>
           <div style="display:flex;align-items:center;gap:5px;">
-            <span id="dialectBadge" style="font-size:0.68rem;font-weight:700;color:#38bdf8;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.3);padding:2px 8px;border-radius:999px;">🗣️ Yöresel Mod</span>
             <button id="shuffleAdviceBtn" title="Yeni söz getir / şive değiştir" style="background:rgba(255,255,255,0.07);border:1px solid rgba(148,187,233,0.22);color:#e2e8f0;font-size:0.68rem;font-weight:600;padding:2px 8px;border-radius:999px;cursor:pointer;">🎲 Değiştir</button>
           </div>
         </div>
@@ -1228,8 +1227,6 @@
         }
       ];
 
-      state.dialectIdx = state.dialectIdx ?? (new Date().getDay() % DIALECT_DAYS.length);
-      state.msgOffset = state.msgOffset ?? 0;
       const catKey = isSnow(best.code) ? "snow"
         : consTemp <= 2 ? "cold"
         : best.wind >= 35 ? "wind"
@@ -1241,11 +1238,11 @@
       state.lastBestCode = best.code;
 
       function applyCurrentAdvice() {
-        const pack = DIALECT_DAYS[state.dialectIdx % DIALECT_DAYS.length];
-        const list = pack[state.lastCatKey];
-        const idx = (new Date().getHours() + Math.abs(Math.round(state.lastConsTemp)) + state.msgOffset) % list.length;
-        const msg = list[idx];
-        document.getElementById("dialectBadge").textContent = `🗣️ ${pack.region}`;
+        const allMsgs = DIALECT_DAYS.flatMap(pack => pack[state.lastCatKey]);
+        let msg = allMsgs[Math.floor(Math.random() * allMsgs.length)];
+        if (allMsgs.length > 1 && state.lastSummary && msg === state.lastSummary.advice) {
+          msg = allMsgs[(allMsgs.indexOf(msg) + 1) % allMsgs.length];
+        }
         document.getElementById("dailyAdviceMain").textContent = msg;
         state.lastSummary = { icon: getWmoEmoji(state.lastBestCode), temp: state.lastConsTemp, advice: msg };
       }
@@ -1527,10 +1524,6 @@
 
 
     document.getElementById("shuffleAdviceBtn").addEventListener("click", () => {
-      state.msgOffset = (state.msgOffset || 0) + 1;
-      if (state.msgOffset % 3 === 0) {
-        state.dialectIdx = ((state.dialectIdx || 0) + 1) % 7;
-      }
       if (window._applyCurrentAdvice) window._applyCurrentAdvice();
     });
 
