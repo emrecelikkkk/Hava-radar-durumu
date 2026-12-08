@@ -503,7 +503,13 @@
     <section class="advice-card">
       <div class="advice-icon-box" id="adviceIcon">❄️</div>
       <div class="advice-body">
-        <div class="advice-kicker">GÜNLÜK HAVA ÖZETİ &amp; 2 SAATLİK YAKIN TAKİP</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+          <div class="advice-kicker">GÜNLÜK HAVA ÖZETİ &amp; YAKIN TAKİP</div>
+          <div style="display:flex;align-items:center;gap:5px;">
+            <span id="dialectBadge" style="font-size:0.68rem;font-weight:700;color:#38bdf8;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.3);padding:2px 8px;border-radius:999px;">🗣️ Yöresel Mod</span>
+            <button id="shuffleAdviceBtn" title="Yeni söz getir / şive değiştir" style="background:rgba(255,255,255,0.07);border:1px solid rgba(148,187,233,0.22);color:#e2e8f0;font-size:0.68rem;font-weight:600;padding:2px 8px;border-radius:999px;cursor:pointer;">🎲 Değiştir</button>
+          </div>
+        </div>
         <div class="advice-main-text" id="dailyAdviceMain">Analiz hazırlanıyor...</div>
         <div class="advice-near-text" id="nearTrackDetail">2 saatlik radar ve yağış geçişi kontrol ediliyor...</div>
       </div>
@@ -904,14 +910,349 @@
       document.getElementById("hybridTempVal").textContent = `${best.temp}°`;
       document.getElementById("hybridConsistencyText").textContent = `Model Tutarlılığı %${score}`;
 
-      const advice = consTemp <= 2 ? "Hava dondurucu soğuk; kalın mont, bere ve eldiven tercih edin, gece buzlanmaya karşı dikkatli olun."
-        : best.wind >= 35 ? "Kuvvetli rüzgar bekleniyor; açık alanda ve yüksek kesimlerde tedbirli olun."
-        : best.prec24 >= 3 ? "Yağışlı hava etkili olacak; yanınıza şemsiye veya su geçirmez dış katman alın."
-        : "Hava dengeli ve ılıman; dışarı çıkmak ve açık hava planları için uygun bir gün.";
+      const DIALECT_DAYS = [
+        {
+          region: "Pazar • Trakya Ağzı",
+          snow: [
+            "Be ya, Trakya'ya kar inmiş; sıkı giyin kızanım, yollarda kayıp da horon tepmeyelim!",
+            "Her yer bembeyaz olmuş be ya; sobayı harla, dışarı çıkacaksan botları çek ayağına!",
+            "Kar yağışı başlamış mari; atkıyı bereni takmadan sakın kapıdan adım atma!",
+            "Kış masalı gelmiş be ya ama zemin buz tutmuş; adımına dikkat et kızanım!",
+            "Lapa lapa yağıyor be ya; sıcak çayını demle, pencereden seyretmesi pek keyifli!"
+          ],
+          cold: [
+            "Be ya, dışarısı buzluk gibi kesiyor; lahana gibi kat kat giyin, akşam ayazına yenilme!",
+            "Mari bu nasıl soğuk, kulaklar dondu; kalın montu çekmeden sokağa çıkma kızanım!",
+            "Balkanlar'dan serin hava değil bildiğin buz gelmiş be ya; eldiveni bereyi unutma!",
+            "Hava bayağı keskin be ya; arabada cam suyunu kontrol et, gizli buzlanmaya dikkat!",
+            "Ayaz fena yokluyor kızanım; sıkı sarın, akşam serinliğine ince ceketle yakalanma!"
+          ],
+          wind: [
+            "Be ya, poyraz bugün pek hızlı esiyor; şapkana sahip çık, ayçiçeği gibi eğilmeyelim!",
+            "Mari rüzgar saç baş bırakmadı; rüzgarlığı çek, çatı ve ağaç altlarından uzak dur!",
+            "Rüzgar bugün hızını alamamış be ya; balkondaki hafif eşyaları içeri al kızanım!",
+            "Sert esiyor be ya; açık alanda yürürken yelken açmamaya dikkat et!",
+            "Poyraz yokluyor kızanım; kapıyı pencereyi sağlama al, tedbirli ol!"
+          ],
+          rain: [
+            "Be ya, bulutlar musluğu açıyor; şemsiyeni evde unutursan ıslanma garantili kızanım!",
+            "Mari gökyüzü karardı, yağmur kapıda; su geçirmez ayakkabıyı çek ayağına!",
+            "Yağmur geliyor be ya; yollarda su birikintisine dikkat et, ıslanıp üşütme!",
+            "Gökyüzü bereketli bugün kızanım; yağmurluğu yanına almadan yola çıkma!",
+            "Şemsiyesiz çıkana sürpriz duş var be ya; tedbirini al da öyle çık!"
+          ],
+          hot: [
+            "Be ya, güneş bugün mesaiyi abartmış; gölgeyi sev, bol su iç kızanım!",
+            "Mari asfalt bile terliyor; açık renk kıyafet giy, öğle sıcağında güneşin altında kalma!",
+            "Sıcaklık tavan yapmış be ya; suyunu yanından ayırma, serin yerden şaşma!",
+            "Tam karpuz-peynir havası be ya; şapkanı gözlüğünü tak, kendini yorma!",
+            "Güneş tepede kızanım; bol sıvı tüket, öğlen sıcağında gölgeyi kolla!"
+          ],
+          mild: [
+            "Be ya, hava tam kıvamında; ne terletir ne dondurur, çık dışarı keyfini sür kızanım!",
+            "Mari gökyüzü cömert davranmış; şöyle bir yürüyüş yapıp çay içmelik tam ayarında hava!",
+            "Hava mis gibi be ya; ne üşütür ne bunaltır, akşam serinliğine ince bir şey al yeter!",
+            "Bugün hava durumu bile güler yüzlü kızanım; planlarını hiç erteleme!",
+            "Ayçiçeği gibi açtı hava be ya; temiz havanın tadını çıkar!"
+          ]
+        },
+        {
+          region: "Pazartesi • Kayseri Ağzı",
+          snow: [
+            "Gadasını aldığım, Erciyes'in karı şehre inmiş; nörüyon, botları çekmeden dışarı adım atma!",
+            "Hava lapa lapa karlı; sucuk ekmek mangalı yakmayacaksan kalın giyin, yollarda kayıp düşme!",
+            "Her yer bembeyaz olmuş gadası; sıkı sarın, ayaz kulakları yokluyor!",
+            "Kar yağışı mesaiye başlamış; gadasını aldığım, atkıyı bereni tak da öyle çık!",
+            "Erciyes bembeyaz gelinliğini giymiş gadası; zemin kaygan, adımına sahip çık!"
+          ],
+          cold: [
+            "Gadasını aldığım, dışarısı buzluk gibi; lahana gibi kat kat giyin, akşam gizli buzlanmaya dikkat et!",
+            "Nörüyon, bu ayazda ince ceketle gezilmez; kombiyi aç, dışarı çıkacaksan kalın montu sırtına geçir!",
+            "Erciyes'ten sert esiyor gadası; eldiveni bereyi unutma, yollarda buzlanma var!",
+            "Hava bayağı keskin gadasını aldığım; sıkı giyin, akşam ayazına kalma!",
+            "Bugün tam mantı ve sıcak çorba havası gadası; dışarı çıkacaksan kat kat giyin!"
+          ],
+          wind: [
+            "Gadasını aldığım, rüzgar bugün pek hırçın; şapkana sahip çık, açık alanda uçmayalım!",
+            "Nörüyon, rüzgar saç baş bırakmıyor; rüzgarlığı çek, çatı ve ağaç altlarına dikkat et!",
+            "Bugün rüzgar sert esiyor gadası; hafif eşyaları balkonda bırakma!",
+            "Erciyes rüzgarı yokluyor gadasını aldığım; dışarıda yürürken tedbirli ol!",
+            "Rüzgar bugün mesai yapıyor gadası; kapı pencereyi kontrol et!"
+          ],
+          rain: [
+            "Gadasını aldığım, bulutlar musluğu açıyor; şemsiyeni evde unutursan ıslanma garantili!",
+            "Nörüyon, yağmur kapıda; su geçirmez ayakkabıyı çek, yollarda su birikintisine dikkat et!",
+            "Gökyüzü bereketli bugün gadası; yağmurluğu yanına almadan kapıdan çıkma!",
+            "Şemsiyesiz çıkana sürpriz var gadasını aldığım; ıslanıp üşütme!",
+            "Bulutlar toplanmış gadası; yolda takip mesafesini koru, tedbirli git!"
+          ],
+          hot: [
+            "Gadasını aldığım, güneş bugün mesaiyi abartmış; gölgeyi sev, bol su iç!",
+            "Nörüyon, asfalt bile terliyor; açık renk giyin, öğle sıcağında güneşin altında kalma!",
+            "Hava fırın gibi gadası; suyunu yanından ayırma, serin yerden şaşma!",
+            "Güneş tepede gadasını aldığım; şapkanı gözlüğünü tak, kendini yorma!",
+            "Sıcaklık yükselmiş gadası; bol su iç, gölgeden ayrılma!"
+          ],
+          mild: [
+            "Gadasını aldığım, hava tam kıvamında; ne terletir ne dondurur, dışarı çıkıp keyfini çıkar!",
+            "Nörüyon, gökyüzü bugün cömert; şöyle bir yürüyüş yapıp çay içmelik tam ayarında hava!",
+            "Hava mis gibi gadası; ne üşütür ne bunaltır, akşam serinliğine ince bir şey al yeter!",
+            "Bugün hava durumu bile güler yüzlü gadasını aldığım; planlarını erteleme!",
+            "Tam çarşı pazar gezmelik hava gadası; temiz havanın tadını çıkar!"
+          ]
+        },
+        {
+          region: "Salı • Erzurum Ağzı",
+          snow: [
+            "Dadaş, Palandöken'in karı kapıya dayanmış; kalın giyin, buzda kayıp da belini incitme!",
+            "Hele bak, kar yağışı başlamış; kıtlama çayını demle, dışarı çıkacaksan botları sıkı bağla!",
+            "Her taraf bembeyaz olmuş dadaş; atkıyı bereyi takmadan kapıdan adımını atma!",
+            "Kış kendini göstermiş dadaş; zemin kaygan, yolda yürürken adımına sahip çık!",
+            "Lapa lapa kar yağıyor dadaş; sıkı giyinmeden sakın dışarı çıkma!"
+          ],
+          cold: [
+            "Dadaş, dışarısı jilet gibi kesiyor; kat kat giyin, akşam gizli buzlanmaya göz kulak ol!",
+            "Hele bu ayazda incecik çıkılır mı dadaş; kalın montu çek, kulakları üşütme!",
+            "Palandöken ayazı inmiş dadaş; nefesin buharlaşıyor, eldivensiz dışarı çıkma!",
+            "Hava sert dadaş, tam soba başı havası; dışarı işin varsa sıkı sarın da öyle git!",
+            "Gece ayazı fena dadaş; arabada antifriz ve cam suyunu ihmal etme!"
+          ],
+          wind: [
+            "Dadaş, rüzgar bugün pek sert esiyor; şapkana sahip çık, açık alanda savrulmayalım!",
+            "Hele bu rüzgar adamı yerinden oynatır dadaş; rüzgarlığı çek, tedbirli yürü!",
+            "Rüzgar bugün hızını alamamış dadaş; kapıyı pencereyi sağlama al!",
+            "Sert esiyor dadaş; açık alanda ve yüksek yerlerde dikkatli ol!",
+            "Yel bugün sert yokluyor dadaş; hafif eşyaları balkonda bırakma!"
+          ],
+          rain: [
+            "Dadaş, bulutlar toplanmış yağmur geliyor; şemsiyeni al da ıslanıp üşütme!",
+            "Hele gökyüzü kapandı dadaş; yağmurluğu çek, yollarda takip mesafesini koru!",
+            "Yağış kapıda dadaş; su geçirmez ayakkabıyı giy, ıslanmaya mahal verme!",
+            "Bugün hava yağmurlu dadaş; şemsiyeyi evde unutma!",
+            "Gökyüzü bereketli dadaş; yağmurluğunu yanına almadan yola çıkma!"
+          ],
+          hot: [
+            "Dadaş, güneş bugün pek yakıyor; gölgeden ayrılma, bol bol su iç!",
+            "Hele bu sıcakta öğlen güneşe çıkılır mı dadaş; serin yerde dur, kendini yorma!",
+            "Hava bayağı sıcak dadaş; açık renk kıyafet giy, suyunu eksik etme!",
+            "Güneş tepede dadaş; şapkanı tak, gölgeyi kolla!",
+            "Sıcaklık artmış dadaş; bol sıvı tüket, serin yerleri tercih et!"
+          ],
+          mild: [
+            "Dadaş, hava tam kıvamında; ne üşütür ne terletir, çık dışarı temiz havanın tadını çıkar!",
+            "Hele bugün hava pek güzel dadaş; bir yürüyüş yapıp çay içmenin tam vakti!",
+            "Gökyüzü açık, hava ılıman dadaş; akşam serinliğine ince bir hırka al yeter!",
+            "Bugün hava tam dadaş havası; keyfini sür, planlarını erteleme!",
+            "Hava mis gibi açmış dadaş; yürüyüş için bundan iyi fırsat olmaz!"
+          ]
+        },
+        {
+          region: "Çarşamba • Kars Ağzı",
+          snow: [
+            "Gardaş, Sarıkamış'ın karı gelmiş; kalın giyin, yollarda gizli buzlanmaya dikkat et!",
+            "Her yer bembeyaz olmuş gardaş; sıcak çayını iç, dışarı çıkacaksan botları çek!",
+            "Kar yağışı başlamış gardaş; atkını bereni takmadan sakın dışarı çıkma!",
+            "Kış masalı başlamış gardaş ama zemin kaygan; adımına dikkat et!",
+            "Kar taneleri uçuşuyor gardaş; sıkı giyin, ayaza yenilme!"
+          ],
+          cold: [
+            "Gardaş, dışarısı dondurucu soğuk; lahana gibi kat kat giyin, ayaza yenilme!",
+            "Bugün hava bayağı keskin gardaş; bereyi eldiveni unutma, akşam buzlanmaya dikkat!",
+            "Sarıkamış soğuğu yokluyor gardaş; kalın montunu giy, arabada cam suyunu kontrol et!",
+            "Ayaz kulakları ısırıyor gardaş; sıkı giyinmeden kapıdan adım atma!",
+            "Dışarısı buz kesmiş gardaş; sıcak çayını eksik etme, katmanlı giyin!"
+          ],
+          wind: [
+            "Gardaş, rüzgar bugün pek hızlı esiyor; şapkana sahip çık, açık alanda dikkatli ol!",
+            "Sert bir rüzgar var gardaş; rüzgarlığını giy, çatı ve ağaç altlarından uzak dur!",
+            "Rüzgar bugün durmak bilmiyor gardaş; balkondaki hafif eşyaları içeri al!",
+            "Hava rüzgarlı gardaş; dışarıda yürürken tedbirini elden bırakma!",
+            "Rüzgar sert esiyor gardaş; açık alanda tedbirli ol!"
+          ],
+          rain: [
+            "Gardaş, yağmur bulutları toplanmış; şemsiyeni yanına almadan yola çıkma!",
+            "Gökyüzü bugün yağışlı gardaş; yağmurluğu çek, yollarda su birikintisine dikkat et!",
+            "Yağmur geliyor gardaş; ıslanıp hasta olma, tedbirli çık!",
+            "Şemsiyesiz çıkma gardaş; bugün gökyüzü bereketli!",
+            "Yağış geçişi var gardaş; su geçirmez ayakkabını giymeyi unutma!"
+          ],
+          hot: [
+            "Gardaş, güneş bugün pek sıcak; gölgeyi sev, bol su içmeyi unutma!",
+            "Hava bayağı ısınmış gardaş; öğle sıcağında güneşin altında fazla kalma!",
+            "Sıcaklık yükselmiş gardaş; açık renk giyin, suyunu yanından ayırma!",
+            "Güneş bugün cömert davranmış gardaş; şapkanı tak, serin yerleri tercih et!",
+            "Hava sıcak gardaş; bol su iç, gölgeden şaşma!"
+          ],
+          mild: [
+            "Gardaş, hava tam kıvamında; ne terletir ne dondurur, dışarı çıkıp keyfini sür!",
+            "Bugün hava mis gibi gardaş; şöyle güzel bir yürüyüş ve çay molası için harika gün!",
+            "Ne üşütür ne bunaltır gardaş; akşam serinliğine ince bir ceket al yeter!",
+            "Hava bugün pek güzel gardaş; dışarı çıkıp temiz havanın tadını çıkar!",
+            "Gökyüzü açık gardaş; dışarıda vakit geçirmek için şahane bir gün!"
+          ]
+        },
+        {
+          region: "Perşembe • Kahramanmaraş Ağzı",
+          snow: [
+            "Gardaşım, Ahır Dağı'nın karı ovaya inmiş; sıkı giyin, yollarda kayıp düşme!",
+            "Her yer bembeyaz olmuş gardaşım; salep kaynatma vakti, dışarı çıkacaksan botları çek!",
+            "Kar yağışı başlamış gardaşım; atkıyı bereni takmadan kapıdan çıkma!",
+            "Başkonuş tarafı bembeyaz gardaşım; zemin kaygan, yolda adımına dikkat et!",
+            "Kar taneleri süzülüyor gardaşım; kalın giyin, ayaza kalma!"
+          ],
+          cold: [
+            "Gardaşım, Ahır Dağı'ndan ayaz iniyor; kat kat giyin, akşam gizli buzlanmaya dikkat et!",
+            "Bugün hava bayağı keskin gardaşım; bereyi eldiveni unutma, sıkı sarın!",
+            "Dışarısı buzluk gibi gardaşım; sıcak bir tarhana çorbası iç, kalın montu çek!",
+            "Ayaz kulakları yokluyor gardaşım; arabada cam suyunu ve lastikleri kontrol et!",
+            "Hava sert esiyor gardaşım; ince ceketle çıkıp da üşütme!"
+          ],
+          wind: [
+            "Gardaşım, poyraz bugün sert esiyor; şapkana sahip çık, açık alanda dikkatli ol!",
+            "Rüzgar bugün hızını alamamış gardaşım; rüzgarlığı giy, tedbirli yürü!",
+            "Sert yel var gardaşım; balkondaki hafif eşyaları içeri almayı unutma!",
+            "Ahır Dağı yeli yokluyor gardaşım; dışarıda yürürken dikkatli ol!",
+            "Rüzgarlı bir gün gardaşım; çatı ve ağaç altlarından uzak dur!"
+          ],
+          rain: [
+            "Gardaşım, bulutlar toplanmış yağmur geliyor; şemsiyeni yanına almadan çıkma!",
+            "Gökyüzü bugün bereketli gardaşım; yağmurluğu çek, yollarda su birikintisine dikkat!",
+            "Yağmur kapıda gardaşım; su geçirmez ayakkabıyı giy, ıslanıp üşütme!",
+            "Şemsiyesiz çıkana sürpriz var gardaşım; tedbirli yola çık!",
+            "Yağış geçişi bekleniyor gardaşım; trafikte takip mesafesini koru!"
+          ],
+          hot: [
+            "Gardaşım, Maraş güneşi bugün mesaiyi abartmış; gölgeyi sev, bol su iç!",
+            "Hava fırın gibi gardaşım; tam dondurma havası, öğle sıcağında güneşin altında kalma!",
+            "Sıcaklık tavan yapmış gardaşım; açık renk giyin, suyunu yanından ayırma!",
+            "Güneş tepede gardaşım; şapkanı gözlüğünü tak, serin yerden şaşma!",
+            "Bugün sıcak bayağı etkili gardaşım; bol sıvı tüket, kendini yorma!"
+          ],
+          mild: [
+            "Gardaşım, hava tam kıvamında; ne terletir ne dondurur, çık dışarı keyfini sür!",
+            "Bugün hava mis gibi gardaşım; şöyle bir yürüyüş yapıp çay içmenin tam zamanı!",
+            "Ne üşütür ne bunaltır gardaşım; akşam serinliğine ince bir ceket al yeter!",
+            "Gökyüzü cömert davranmış gardaşım; planlarını hiç erteleme!",
+            "Hava şahane gardaşım; temiz havanın tadını çıkar!"
+          ]
+        },
+        {
+          region: "Cuma • Karadeniz Ağzı",
+          snow: [
+            "Uşağum, yaylaların karı sahile inmiş; kalın giyin, buzda kayıp da horon tepmeyelim!",
+            "Ha bu kar yağışı fena bastırdı uşağum; sobayı yak, dışarı çıkacaksan botları çek!",
+            "Her yer bembeyaz oldu uşağum; atkıyı bereni takmadan kapıdan adım atma!",
+            "Kış kendini gösterdi uşağum; yollar kaygan, adımına sahip çık!",
+            "Lapa lapa yağıyor uşağum; sıcak çayını demle, sıkı giyin!"
+          ],
+          cold: [
+            "Uşağum, dışarısı jilet gibi kesiyor; lahana gibi kat kat giyin, ayaza yenilme!",
+            "Ha bu soğukta ince ceketle gezilir mi uşağum; kalın montu sırtına geçir!",
+            "Ayaz kulakları ısırıyor uşağum; bereyi eldiveni unutma, akşam buzlanmaya dikkat!",
+            "Hava bayağı sert uşağum; arabada cam suyunu kontrol et, tedbirli çık!",
+            "Soğuk iliklere işliyor uşağum; sıkı sarınmadan sokağa çıkma!"
+          ],
+          wind: [
+            "Uşağum, denizden sert rüzgar vuruyor; şapkana sahip çık, uçuşa geçmeyelim!",
+            "Ha bu rüzgar adamı yerinden oynatır uşağum; rüzgarlığı çek, dikkatli yürü!",
+            "Rüzgar bugün çok hırçın uşağum; balkondaki hafif eşyaları içeri al!",
+            "Fırtına tadında esiyor uşağum; çatı ve ağaç altlarından uzak dur!",
+            "Sert rüzgar var uşağum; açık alanda tedbirini elden bırakma!"
+          ],
+          rain: [
+            "Uşağum, bulutlar yine musluğu açtı; şemsiyeni evde unutursan ıslanma garantili!",
+            "Ha bu yağmur duracak gibi değil uşağum; yağmurluğu çek, su birikintisine dikkat!",
+            "Gökyüzü bugün çok bereketli uşağum; su geçirmez ayakkabıyı giy!",
+            "Şemsiyesiz çıkma uşağum; iki dakikada sucuk olursun!",
+            "Yağış kapıda uşağum; yollarda takip mesafesini koru, ıslanıp üşütme!"
+          ],
+          hot: [
+            "Uşağum, güneş bugün mesaiyi abartmış; gölgeyi sev, bol su iç!",
+            "Ha bu sıcakta öğlen güneşe çıkılır mı uşağum; serin yerde dur!",
+            "Hava bayağı bunaltıcı uşağum; açık renk kıyafet giy, suyunu eksik etme!",
+            "Güneş tepede uşağum; şapkanı tak, gölgeden şaşma!",
+            "Sıcaklık yükselmiş uşağum; bol sıvı tüket, kendini yorma!"
+          ],
+          mild: [
+            "Uşağum, hava tam kıvamında; ne terletir ne dondurur, çık dışarı keyfini çıkar!",
+            "Ha bugün hava mis gibi uşağum; bir yürüyüş yapıp çay içmenin tam vakti!",
+            "Ne üşütür ne bunaltır uşağum; akşam serinliğine ince bir hırka al yeter!",
+            "Gökyüzü bugün pek güler yüzlü uşağum; planlarını erteleme!",
+            "Hava şahane açmış uşağum; temiz havanın tadını çıkar!"
+          ]
+        },
+        {
+          region: "Cumartesi • Ege Ağzı",
+          snow: [
+            "Gari, dağların karı buralara kadar gelmiş; sıkı giyin, yollarda kayıp düşmeyelim!",
+            "Her yer bembeyaz olmuş gari; sıcak salep veya çayını al, dışarı çıkacaksan botları çek!",
+            "Kar yağışı başlamış gari; atkıyı bereni takmadan sakın kapıdan çıkma!",
+            "Kış sürprizi geldi gari; zemin kaygan, yolda adımına dikkat et!",
+            "Lapa lapa yağıyor gari; kalın giyin, ayaza yenilme!"
+          ],
+          cold: [
+            "Gari, dışarısı buzluk gibi kesiyor; lahana gibi kat kat giyin, akşam buzlanmaya dikkat!",
+            "Bu ayazda incecik çıkılır mı gari; kalın montu çek, kulakları üşütme!",
+            "Hava bayağı sert gari; bereyi eldiveni unutma, sıkı sarın!",
+            "Ayaz yokluyor gari; arabada cam suyunu kontrol et, akşam soğuğuna kalma!",
+            "Soğuk iyice bastırdı gari; katmanlı giyinip kendini koru!"
+          ],
+          wind: [
+            "Gari, rüzgar bugün pek hızlı esiyor; şapkana sahip çık, açık alanda uçmayalım!",
+            "Sert meltem değil bildiğin fırtına var gari; rüzgarlığı çek, dikkatli yürü!",
+            "Rüzgar bugün durmak bilmiyor gari; balkondaki hafif eşyaları içeri al!",
+            "Hava rüzgarlı gari; çatı ve ağaç altlarından uzak dur!",
+            "Rüzgar saç baş bırakmıyor gari; tedbirli ol!"
+          ],
+          rain: [
+            "Gari, bulutlar musluğu açıyor; şemsiyeni evde unutursan ıslanma garantili!",
+            "Yağmur bulutları toplanmış gari; yağmurluğu çek, yollarda su birikintisine dikkat!",
+            "Gökyüzü bugün bereketli gari; su geçirmez ayakkabıyı giy!",
+            "Şemsiyesiz çıkma gari; ıslanıp üşütmeyelim!",
+            "Yağış kapıda gari; trafikte takip mesafesini koru!"
+          ],
+          hot: [
+            "Gari, güneş bugün mesaiyi abartmış; gölgeyi sev, bol su iç!",
+            "Asfalt bile terliyor gari; açık renk kıyafet giy, öğle sıcağında güneşin altında kalma!",
+            "Tam deniz ve soğuk içecek havası gari; suyunu yanından ayırma!",
+            "Güneş tepede gari; şapkanı gözlüğünü tak, kendini yorma!",
+            "Sıcaklık tavan yapmış gari; serin yerden şaşma!"
+          ],
+          mild: [
+            "Gari, hava tam kıvamında; ne terletir ne dondurur, çık dışarı keyfini sür!",
+            "Gökyüzü cömert davranmış gari; şöyle güzel bir sahil yürüyüşü ve kahve için harika gün!",
+            "Ne üşütür ne bunaltır gari; akşam serinliğine ince bir hırka al yeter!",
+            "Bugün hava durumu bile güler yüzlü gari; planlarını hiç erteleme!",
+            "Hava mis gibi açmış gari; temiz havanın tadını çıkar!"
+          ]
+        }
+      ];
 
-      state.lastSummary = { icon: getWmoEmoji(best.code), temp: consTemp, advice };
+      state.dialectIdx = state.dialectIdx ?? (new Date().getDay() % DIALECT_DAYS.length);
+      state.msgOffset = state.msgOffset ?? 0;
+      const catKey = isSnow(best.code) ? "snow"
+        : consTemp <= 2 ? "cold"
+        : best.wind >= 35 ? "wind"
+        : best.prec24 >= 3 ? "rain"
+        : consTemp >= 32 ? "hot"
+        : "mild";
+      state.lastCatKey = catKey;
+      state.lastConsTemp = consTemp;
+      state.lastBestCode = best.code;
+
+      function applyCurrentAdvice() {
+        const pack = DIALECT_DAYS[state.dialectIdx % DIALECT_DAYS.length];
+        const list = pack[state.lastCatKey];
+        const idx = (new Date().getHours() + Math.abs(Math.round(state.lastConsTemp)) + state.msgOffset) % list.length;
+        const msg = list[idx];
+        document.getElementById("dialectBadge").textContent = `🗣️ ${pack.region}`;
+        document.getElementById("dailyAdviceMain").textContent = msg;
+        state.lastSummary = { icon: getWmoEmoji(state.lastBestCode), temp: state.lastConsTemp, advice: msg };
+      }
+      window._applyCurrentAdvice = applyCurrentAdvice;
+      applyCurrentAdvice();
+
       document.getElementById("adviceIcon").textContent = getWmoEmoji(best.code);
-      document.getElementById("dailyAdviceMain").textContent = advice;
       document.getElementById("nearTrackDetail").textContent = `Yakın Takip: 24s yağış beklentisi ${best.prec24} mm (%${best.prob24}) • Rüzgar ${best.wind} km/s.`;
 
       // Saatlik Sıcaklık Eğrisi
@@ -1182,6 +1523,15 @@
         state.lat = pos.coords.latitude; state.lon = pos.coords.longitude;
         loadAllWeatherData(true);
       });
+    });
+
+
+    document.getElementById("shuffleAdviceBtn").addEventListener("click", () => {
+      state.msgOffset = (state.msgOffset || 0) + 1;
+      if (state.msgOffset % 3 === 0) {
+        state.dialectIdx = ((state.dialectIdx || 0) + 1) % 7;
+      }
+      if (window._applyCurrentAdvice) window._applyCurrentAdvice();
     });
 
     if ("serviceWorker" in navigator) {
